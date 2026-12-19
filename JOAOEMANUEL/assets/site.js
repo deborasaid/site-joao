@@ -92,6 +92,9 @@ function abrirModal(btn) {
   livroAtual = { nome: btn.dataset.livro, aba: btn.dataset.aba, pdf: btn.dataset.pdf };
   document.getElementById('modalTitulo').textContent = 'Receba “' + livroAtual.nome + '”';
   erroLivro.style.display = 'none';
+  const btnEnviar = formLivro.querySelector('button[type="submit"]');
+  btnEnviar.disabled = false; btnEnviar.textContent = 'Baixar agora';
+  document.getElementById('linkPdf')?.remove();
   modal.classList.add('open');
   modal.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
@@ -120,14 +123,26 @@ formLivro.addEventListener('submit', async (e) => {
   const btn = formLivro.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Preparando seu livro...';
 
-  // espera o GTM disparar o generate_lead antes de sair para o PDF (no máximo 2 s)
-  const gtmOk = new Promise(r => {
-    window.dataLayer.push({ event: 'lead_livro', livro: livroAtual.nome, form_id: 'formLivro', eventCallback: () => setTimeout(r, 300), eventTimeout: 2000 });
-    setTimeout(r, 2300);
-  });
-  await Promise.all([enviarParaPlanilha({ aba: livroAtual.aba, livro: livroAtual.nome, nome, email, whatsapp }), gtmOk]);
+  // O PDF abre em outra aba, aberta já no clique (antes de qualquer espera) para o navegador não bloquear.
+  // Assim esta página continua aberta e o GA4 consegue enviar o generate_lead (ele agrupa os eventos e
+  // perde o lote se a página sai logo depois do envio).
+  const abaPdf = window.open('', '_blank');
+  window.dataLayer.push({ event: 'lead_livro', livro: livroAtual.nome, form_id: 'formLivro' });
+  await enviarParaPlanilha({ aba: livroAtual.aba, livro: livroAtual.nome, nome, email, whatsapp });
 
-  window.location.href = livroAtual.pdf; // redireciona para o PDF
+  if (abaPdf && !abaPdf.closed) {
+    abaPdf.location.href = livroAtual.pdf;
+    btn.textContent = 'Pronto! Seu livro abriu em outra aba';
+    const link = document.createElement('a'); link.id = 'linkPdf';
+    link.href = livroAtual.pdf; link.target = '_blank'; link.rel = 'noopener';
+    link.textContent = 'Não abriu? Clique aqui para baixar';
+    link.style.cssText = 'display:block;margin-top:12px;text-align:center;text-decoration:underline';
+    btn.insertAdjacentElement('afterend', link);
+    return;
+  }
+  // navegador bloqueou a aba nova: espera o GA4 despachar antes de sair desta página
+  await new Promise(r => setTimeout(r, 5500));
+  window.location.href = livroAtual.pdf;
 });
 
 // ═══ Formulário de contato ═══
