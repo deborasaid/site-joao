@@ -28,8 +28,8 @@ const io = new IntersectionObserver((entries) => {
 }, { threshold: 0.1 });
 document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
-// GA4 direto (o GTM-5C96PR6L ainda está vazio); o dataLayer.push fica para quando ele ganhar tags
-function ga(evento, params) { if (typeof gtag === 'function') gtag('event', evento, params); }
+// Medição só pelo GTM-5C96PR6L (GA4 G-VMKPLZ54XV): o site empurra eventos no dataLayer e o GTM manda ao GA4.
+window.dataLayer = window.dataLayer || [];
 
 // ═══ Envio para Google Sheets (Apps Script) ═══
 const SHEETS_URL = 'https://script.google.com/macros/s/AKfycbwRQWQ95VzSPKElErf8xGx1hjgJhk07tbxn5BgPTx-Lq7i9X4008N_ulYMKnz2ttls/exec'; // termina em /exec
@@ -97,7 +97,6 @@ function abrirModal(btn) {
   document.body.style.overflow = 'hidden';
   setTimeout(() => document.getElementById('lead-nome').focus(), 50);
   window.dataLayer.push({ event: 'abrir_modal_livro', livro: livroAtual.nome });
-  ga('abrir_modal_livro', { livro: livroAtual.nome });
 }
 function fecharModal() {
   modal.classList.remove('open');
@@ -122,7 +121,6 @@ formLivro.addEventListener('submit', async (e) => {
   btn.disabled = true; btn.textContent = 'Preparando seu livro...';
 
   window.dataLayer.push({ event: 'lead_livro', livro: livroAtual.nome, form_id: 'formLivro' });
-  ga('generate_lead', { livro: livroAtual.nome, form_id: 'formLivro', transport_type: 'beacon' });
   await enviarParaPlanilha({ aba: livroAtual.aba, livro: livroAtual.nome, nome, email, whatsapp });
 
   window.location.href = livroAtual.pdf; // redireciona para o PDF
@@ -136,7 +134,6 @@ async function enviarForm(e) {
   const orig = btn.textContent;
   btn.disabled = true; btn.textContent = 'Enviando...';
   window.dataLayer.push({ event: 'contato_enviado', form_id: 'contato' });
-  ga('contato_enviado', { form_id: 'contato' });
   await enviarParaPlanilha({ aba: ABA_CONTATO, nome: f.nome.value.trim(), email: f.email.value.trim(), mensagem: f.mensagem.value.trim() });
   btn.textContent = 'Mensagem enviada ✓';
   btn.style.background = 'var(--gold-lt)';
