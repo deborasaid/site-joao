@@ -120,8 +120,12 @@ formLivro.addEventListener('submit', async (e) => {
   const btn = formLivro.querySelector('button[type="submit"]');
   btn.disabled = true; btn.textContent = 'Preparando seu livro...';
 
-  window.dataLayer.push({ event: 'lead_livro', livro: livroAtual.nome, form_id: 'formLivro' });
-  await enviarParaPlanilha({ aba: livroAtual.aba, livro: livroAtual.nome, nome, email, whatsapp });
+  // espera o GTM disparar o generate_lead antes de sair para o PDF (no máximo 2 s)
+  const gtmOk = new Promise(r => {
+    window.dataLayer.push({ event: 'lead_livro', livro: livroAtual.nome, form_id: 'formLivro', eventCallback: () => setTimeout(r, 300), eventTimeout: 2000 });
+    setTimeout(r, 2300);
+  });
+  await Promise.all([enviarParaPlanilha({ aba: livroAtual.aba, livro: livroAtual.nome, nome, email, whatsapp }), gtmOk]);
 
   window.location.href = livroAtual.pdf; // redireciona para o PDF
 });
